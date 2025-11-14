@@ -1,0 +1,64 @@
+aws configure
+docker pull nginx:latest
+docker images
+
+create a repo
+aws ecr create-repository --repository-name repo1 --region ap-south-1
+aws ecr describe-repositories --region ap-south-1
+aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com
+
+????only for me - my account ??????
+aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin 479650865591.dkr.ecr.ap-south-1.amazonaws.com
+docker tag nginx:latest 479650865591.dkr.ecr.ap-south-1.amazonaws.com/repo1:latest
+docker images
+docker push 479650865591.dkr.ecr.ap-south-1.amazonaws.com/repo1:latest
+
+
+create a new cluster in ecs -> Fargate
+create new task and choose the repo and image u pushed
+go to the cluster u created 
+create a service and choose
+Go to ECS → Clusters → your cluster (e.g., ecs-fargate-demo)
+
+Click Deploy → Create service
+
+Launch type: Fargate
+
+Task definition: choose the one you just made (repo1-task)
+
+Service name: something like repo1-service
+
+Number of tasks: 1
+
+This decides how your container connects to the internet.
+
+Cluster VPC: select the default VPC
+
+Subnets: select both public subnets (usually 2 are available)
+
+Security group: click “Create new security group” and allow inbound HTTP (port 80) from 0.0.0.0/0
+
+Auto-assign public IP: choose ENABLED
+
+Click Next, then Next again, then Create service.
+
+You’ll now see:
+
+Service status: Active
+
+Desired tasks: 1
+
+Running tasks: 1 (after a minute or two)
+
+Click Tasks tab → then click your running Task ID.
+
+Inside the Task details page:
+
+Scroll down to Network section
+
+Find the Public IP assigned to the ENI (Elastic Network Interface)
+
+✅ Copy that IP address
+✅ Open your browser → http://<Public-IP>
+
+You should see your application response (for example: Hello from Nginx, or your app’s homepage).

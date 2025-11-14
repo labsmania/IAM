@@ -1,0 +1,107 @@
+prepare docker file
+mkdir 2048
+# Use a basic HTTP server to serve the app
+FROM python:3.8-slim
+
+# Copy the 2048 game app to the container (place your index.html, assets, etc. next to this Dockerfile)
+WORKDIR /app
+COPY . /app
+
+# Expose port 8000
+EXPOSE 8000
+
+# Start the HTTP server to serve the app
+CMD ["python3", "-m", "http.server", "8000"]
+
+rename Dockerfile.txt Dockerfile
+
+docker build -t 2048-game-app .
+
+aws ecr create-repository --repository-name 2048-game-app --region us-east-1
+
+or do these steps directly 
+
+eksctl create cluster --name eks-2048 --region ap-south-1 --nodegroup-name ng-std --nodes 2 --node-type t3.medium --managed
+aws eks --region ap-south-1 update-kubeconfig --name eks-2048
+kubectl get nodes
+
+deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 2048-game
+  labels:
+    app: 2048-game
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: 2048-game
+  template:
+    metadata:
+      labels:
+        app: 2048-game
+    spec:
+      # Shared volume for site files
+      volumes:
+        - name: webroot
+          emptyDir: {}
+      # Init container fetches 2048 HTML/CSS/JS from GitHub into the shared volume
+      initContainers:
+        - name: fetch-2048
+          image: public.ecr.aws/docker/library/alpine:3.20
+          command: ["/bin/sh","-c"]
+          args:
+            - |
+              set -e
+              apk add --no-cache curl unzip
+              mkdir -p /work
+              curl -L -o /work/2048.zip https://github.com/gabrielecirulli/2048/archive/refs/heads/master.zip
+              unzip /work/2048.zip -d /work
+              cp -r /work/2048-master/* /webroot/
+          volumeMounts:
+            - name: webroot
+              mountPath: /webroot
+      containers:
+        - name: game-2048
+          image: public.ecr.aws/docker/library/nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: webroot
+              mountPath: /usr/share/nginx/html
+
+
+
+service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: game-2048-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: 2048-game
+  ports:
+    - port: 80
+      targetPort: 80
+
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+kubectl get pods
+kubectl get svc game-2048-svc
+
+
+kubectl delete deployment 2048-game
+kubectl delete service game-2048-svc
+kubectl delete -f deployment.yaml
+kubectl delete -f service.yaml
+eksctl delete cluster --name eks-2048 --region ap-south-1
+aws ecr delete-repository --repository-name 2048-game-app --region ap-south-1 --force
+
+
+kubectl delete -f service.yaml -f deployment.yaml
+eksctl delete cluster --name eks-2048 --region ap-south-1
+# If you used Option B:
+aws ecr delete-repository --repository-name 2048-game-app --region ap-south-1 --force
+

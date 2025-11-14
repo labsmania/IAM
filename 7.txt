@@ -1,0 +1,113 @@
+go to GitHub
+
+commit 2 files app.js and package.json
+
+create new file .GitHub/workflow/deploy-to-ec2.yml
+
+app.js
+const express = require('express');
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get('/', (_req, res) => {
+  res.send('Hello from EC2 via GitHub Actions + PM2!');
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on http://0.0.0.0:${PORT}`);
+});
+
+
+package.json
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
+
+yml file
+name: Deploy to EC2 (Ubuntu - Node.js App)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to Ubuntu EC2
+        env:
+          PRIVATE_KEY: ${{ secrets.EC2_PRIVATE_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          REPO_URL: ${{ secrets.REPO_URL }} # set this secret to your repo HTTPS URL
+        run: |
+          # Write private key to a temp file
+          echo "$PRIVATE_KEY" > private_key.pem
+          chmod 600 private_key.pem
+
+          # Trim any stray whitespace from EC2_HOST (Windows copy/paste can add \r)
+          EC2_HOST_TRIMMED=$(printf "%s" "$EC2_HOST" | tr -d '\r' | xargs)
+
+          ssh -o StrictHostKeyChecking=no -i private_key.pem "ubuntu@$EC2_HOST_TRIMMED" '
+            set -e
+
+            APP_DIR=/home/ubuntu/my-app
+
+            # Ensure prerequisites
+            if ! command -v git >/dev/null 2>&1; then sudo apt update -y && sudo apt install -y git; fi
+            if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+              sudo apt update -y && sudo apt install -y nodejs npm
+            fi
+            if ! command -v pm2 >/dev/null 2>&1; then
+              sudo npm install -g pm2
+            fi
+
+            # First-time clone if folder missing
+            if [ ! -d "$APP_DIR" ]; then
+              mkdir -p "$APP_DIR"
+              cd /home/ubuntu
+              git clone "$REPO_URL" my-app
+            fi
+
+            cd "$APP_DIR"
+
+            # Make sure origin exists and pull latest
+            if ! git remote get-url origin >/dev/null 2>&1; then
+              git remote add origin "$REPO_URL"
+            fi
+            git fetch origin
+            git checkout -q main || git checkout -b main
+            git pull --rebase origin main
+
+            # Install deps
+            npm install
+
+            # Start or restart with PM2
+            if pm2 list | grep -q "my-app"; then
+              pm2 restart my-app
+            else
+              pm2 start app.js --name my-app
+              pm2 save
+              # Enable PM2 on reboot
+              pm2 startup systemd -u ubuntu --hp /home/ubuntu >/dev/null 2>&1 || true
+            fi
+          '
+
+
+go to secrets and variable section
+choose add secret and add the ec2 host id and rsa key there 
+perform any commit and show it 
+
+

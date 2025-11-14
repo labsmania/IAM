@@ -1,0 +1,42 @@
+create an ec2 instance and download the pem file t3micro ubuntu
+
+copy the public ip of the instance 
+
+connect using ssh
+go to the folder u downloaded the pem file 
+ssh -i .\key1.pem ubuntu@18.209.55.92     -> replace the public ip 
+
+sudo apt update 
+sudo apt upgrade
+sudo apt install -y apt-transport-https ca-certificates curl software-properties-common
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] \
+  https://download.docker.com/linux/ubuntu \
+  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+
+sudo apt update -y
+sudo apt install -y docker-ce docker-ce-cli containerd.io
+
+
+sudo systemctl start docker
+sudo systemctl enable docker
+
+or 
+
+sudo apt update -y
+sudo apt install -y docker.io
+sudo systemctl enable docker
+sudo systemctl start docker
+sudo usermod -aG docker $USER   # optional: log out/in to take effect
+
+
+sudo usermod -aG docker ubuntu
+newgrp docker
+docker --version
+docker run hello-world
+
+
+delete the ec2 instance 

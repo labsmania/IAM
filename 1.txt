@@ -1,0 +1,56 @@
+download aws cli from https://awscli.amazonaws.com/AWSCLIV2.msi
+aws --version
+
+download kubectl
+kubectl version
+
+download elsctl
+Or download directly from GitHub:
+👉 https://github.com/eksctl-io/eksctl/releases/latest
+Download eksctl_Windows_amd64.zip.
+Extract the file — you’ll get eksctl.exe.
+Move it to a folder in your PATH, for example:
+C:\Program Files\Amazon\EKS\
+
+
+Add that folder to your system PATH:
+Search “Edit the system environment variables”
+Click “Environment Variables”
+Under “System variables” → select Path → Edit → New
+Paste the folder path where eksctl.exe is stored
+Click OK everywhere.
+eksctl --version
+
+eksctl create cluster --name my-eks-cluster --version 1.28 --region ap-south-1 --nodegroup-name standard-workers --node-type t3.medium --nodes 3 --nodes-min 1 --nodes-max 4 --managed
+
+wait for 10 to 15 min
+
+update your kubeconfig so kubectl can talk to EKS:
+aws eks --region ap-south-1 update-kubeconfig --name my-eks-cluster
+
+kubectl get nodes
+
+Verify Cluster Connection
+kubectl get svc
+
+If connected properly, it will show:
+NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.100.0.1   <none>        443/TCP   2m
+
+Deploy NGINX Application (Optional but Recommended)
+Create a simple deployment:
+kubectl create deployment nginx --image=nginx\
+kubectl expose deployment nginx --port=80 --type=LoadBalancer
+kubectl get svc
+
+Wait for a few minutes until an EXTERNAL-IP appears.
+Copy it and open in your browser → you should see the NGINX welcome page 🎉
+
+Scaling Cluster (Optional)
+Increase node count (example: 5 nodes):
+eksctl scale nodegroup --cluster my-eks-cluster --name standard-workers --nodes 5 --region ap-south-1
+kubectl get nodes
+
+Clean Up (To Save Cost)
+When finished, delete everything:
+eksctl delete cluster --name my-eks-cluster --region ap-south-1

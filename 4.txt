@@ -1,0 +1,264 @@
+⚙️ Step 1: Install Java (Jenkins Dependency)
+
+Jenkins requires Java 17 or 21 to run.
+Run these commands:
+
+sudo apt update
+sudo apt install openjdk-17-jdk -y
+
+
+Verify installation:
+
+java -version
+
+
+✅ Output example:
+
+openjdk version "17.0.x" 2025-xx-xx
+
+⚙️ Step 2: Install Jenkins
+
+Add Jenkins Repository:
+
+curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | sudo tee \
+  /usr/share/keyrings/jenkins-keyring.asc > /dev/null
+
+echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] \
+  https://pkg.jenkins.io/debian-stable binary/" | \
+  sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+
+
+Install Jenkins:
+
+sudo apt update
+sudo apt install jenkins -y
+
+
+Start Jenkins and Enable on Boot:
+
+sudo systemctl enable jenkins
+sudo systemctl start jenkins
+sudo systemctl status jenkins
+
+
+✅ You should see:
+
+Active: active (running)
+
+🌐 Step 3: Access Jenkins Web Interface
+
+Open browser → go to:
+
+http://localhost:8080
+
+
+or if it’s a remote VM:
+
+http://<your-ip>:8080
+
+
+Get the initial admin password:
+
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+
+
+Copy and paste the password into the browser to unlock Jenkins.
+
+Choose Install Suggested Plugins.
+
+Create your admin username and password, and finish setup.
+
+🔌 Step 4: Install Git and GitHub Plugins
+
+Go to Jenkins Dashboard → Manage Jenkins → Manage Plugins.
+
+In the Available tab, search for:
+
+Git Plugin
+
+GitHub Plugin
+
+Check both and click Install without restart.
+
+✅ Restart Jenkins after installation:
+
+sudo systemctl restart jenkins
+
+🔑 Step 5: Generate GitHub Personal Access Token (PAT)
+
+Log in to your GitHub account.
+
+Go to:
+
+Settings → Developer settings → Personal Access Tokens → Tokens (classic)
+
+
+Click Generate new token → select:
+
+repo
+
+admin:repo_hook
+
+Click Generate token and copy it — you’ll use it in Jenkins.
+
+🧭 Step 6: Configure GitHub in Jenkins
+
+In Jenkins:
+
+Manage Jenkins → Configure System
+
+
+Scroll to GitHub section → click Add GitHub Server.
+
+Give it a name, e.g., GitHub.
+
+Under Credentials → Add → Jenkins:
+
+Kind: Username with password
+
+Username: your GitHub username
+
+Password: your PAT
+
+Click Test Connection → it should say Credentials verified.
+
+Click Save.
+
+🧰 Step 7: Create a New Jenkins Job
+
+Go to:
+
+Dashboard → New Item → Freestyle Project
+
+
+Name it:
+
+GitHub-Integration
+
+
+Click OK.
+
+🧩 Step 8: Configure GitHub Repository
+
+In your new Jenkins job:
+
+Go to Source Code Management
+
+Select Git
+
+Paste your repo URL:
+
+https://github.com/<your-username>/<your-repo>.git
+
+
+Under Credentials, select the GitHub credentials you added earlier.
+
+Save the configuration.
+
+⚙️ Step 9: Enable Build Triggers
+
+Scroll down to Build Triggers.
+
+Check:
+
+GitHub hook trigger for GITScm polling
+
+
+Save.
+
+🌍 Step 10: Configure GitHub Webhook
+
+Since Jenkins runs locally (on Kali), you need to make it accessible to GitHub.
+
+Option 1: (Local Setup) Use ngrok
+
+Install ngrok:
+
+sudo apt install unzip -y
+wget https://bin.equinox.io/c/4VmDzA7iaHb/ngrok-stable-linux-amd64.zip
+unzip ngrok-stable-linux-amd64.zip
+sudo mv ngrok /usr/local/bin/
+
+
+Create an account on https://ngrok.com/
+ and get your token.
+
+Connect your auth token:
+
+ngrok config add-authtoken <your_token_here>
+
+
+Start forwarding Jenkins port:
+
+ngrok http 8080
+
+
+Copy the https forwarding URL shown (e.g., https://abcd1234.ngrok.io).
+
+Option 2: (If on cloud VM)
+
+If Jenkins is on a public VM (with open port 8080), use:
+
+http://<your-public-ip>:8080
+
+🔗 Step 11: Add Webhook in GitHub
+
+Go to your GitHub Repo → Settings → Webhooks → Add Webhook.
+
+Payload URL:
+
+https://abcd1234.ngrok.io/github-webhook/
+
+
+(Replace with your ngrok or public URL)
+
+Content type: application/json
+
+Events: Select “Just the push event.”
+
+Click Add webhook.
+
+✅ A green checkmark means it’s working!
+
+🧪 Step 12: Test the Integration
+
+In your repo, make a small change and push:
+
+git add .
+git commit -m "Testing Jenkins integration on Kali"
+git push origin main
+
+
+Go to Jenkins → Dashboard → your job.
+You’ll see:
+
+Build #1 started by GitHub push
+
+
+Click the build → Console Output.
+
+✅ You’ll see the build log and Finished: SUCCESS.
+
+🧾 (Optional) Add a Build Step
+
+You can make Jenkins run a command after each push:
+
+In your job:
+
+Configure → Build → Add Build Step → Execute Shell
+
+
+Add something like:
+
+echo "GitHub Push Triggered Jenkins Build Successfully!"
+ls
+
+✅ Final Output
+
+Whenever you push a change to GitHub:
+
+GitHub webhook triggers Jenkins
+
+Jenkins pulls the latest code
+
+Executes the build job automatically

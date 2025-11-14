@@ -1,0 +1,71 @@
+create an ec2 instance and download the pem file t3micro ubuntu
+
+copy the public ip of the instance 
+
+connect using ssh
+go to the folder u downloaded the pem file 
+ssh -i .\key1.pem ubuntu@18.209.55.92     -> replace the public ip 
+
+sudo apt update -y
+sudo apt install -y docker.io
+sudo systemctl enable docker
+sudo systemctl start docker
+sudo usermod -aG docker $USER
+
+mkdir ~/flask-docker && cd ~/flask-docker
+
+nano app.py
+
+app.py
+from flask import Flask
+app = Flask(__name__)
+
+@app.route('/')
+def hello():
+    return "Hello, Docker on AWS!"
+
+if __name__ == "__main__":
+    app.run(host='0.0.0.0', port=5000)
+
+nano requirements.txt
+
+requirements.txt
+Flask
+
+nano Dockerfile
+
+Dockerfile
+# Use an official Python runtime as a parent image
+FROM python:3.8-slim
+
+# Set the working directory in the container
+WORKDIR /app
+
+# Copy dependency file first to leverage Docker layer caching
+COPY requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the rest of the app
+COPY . /app
+
+# Expose port 5000 (documentation only; mapping happens at run)
+EXPOSE 5000
+
+# Run the app
+CMD ["python", "app.py"]
+
+
+mv Dockerfile.txt Dockerfile
+
+
+
+sudo docker build -t python-flask-app .
+sudo docker run -d -p 5000:5000 --name flask-demo python-flask-app
+sudo docker ps
+
+http://<EC2_PUBLIC_IP>:5000
+You should see:
+Hello, Docker on AWS!
+Or test from the instance:
+curl http://127.0.0.1:5000
+
