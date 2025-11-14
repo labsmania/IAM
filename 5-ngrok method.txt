@@ -1,0 +1,21 @@
+install Jenkins
+install java 17 or 21 
+add it as local variable  
+configure in ur system
+install git and GitHub plugin
+GitHub trigger
+enter ur GitHub creds in credentials 
+
+login to ngrok - skip mfa
+in the dashboard u will see the steps to install 
+install ngrok through microsoft store locally 
+use the commands mentioned in the ngrok dashboard with authkey
+
+login to GitHub
+create new repo 
+add any file 
+do any random commit 
+
+go to cmd
+ngrok http 8080
+copy the forwarding url {url}/github-webhook/
